@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+  <title>Compat-5.3</title>
+  <style type="text/css">
+body {
+  margin: 0px;
+  padding: 0px;
+  font-size: 15px;
+  font-family: arial,helvetica,geneva,sans-serif;
+}
+p, pre, blockquote {
+  margin-left: 20px;
+  margin-right: 20px;
+}
+h1 {
+  text-align: center;
+  font-size: 32px;
+  font-weight: bold;
+}
+h2, h3, h4, h5, h6 {
+  margin-top: 35px;
+  padding: 0px 40px 0px 40px;
+  background-color: #E7E7E7;
+  line-height: 30px;
+  font-weight: normal;
+}
+h2 {
+  font-size: 24px;
+  font-weight: bold;
+}
+h3 {
+  font-size: 22px;
+}
+h4 {
+  font-size: 20px;
+}
+h5 {
+  font-size: 18px;
+}
+h6 {
+  font-size: 16px;
+  font-weight: bold;
+}
+:target + h3 {
+  padding: 2px 40px 2px 40px;
+  border: solid #A0A0A0 2px;
+  border-radius: 8px;
+}
+a {
+  color: #000088;
+  text-decoration: none;
+  font-weight: bold;
+}
+a:hover {
+  color: #FF0000;
+  background-color: #E7E7E7;
+  text-decoration: underline;
+}
+code {
+  font-weight: bold;
+}
+pre {
+  background-color: #F0F0F0;
+  border-left: 1px black solid;
+  padding: 5px 15px 5px 15px;
+}
+pre > code {
+  font-weight: normal;
+}
+  </style>
+</head>
+<body>
+
+<h1>Compat-5.3</h1>
+
+<p>Compatibility module providing Lua-5.3-style APIs for Lua 5.2 and 5.1.</p>
+
+<p>Some of the functions implemented by Compat-5.3 do not provide 100% compatibility with Lua 5.3 due to technical reasons. This page links to specific information about each affected function.</p>
+
+<h2>Lua API</h2>
+
+<p>Differing error messages or stack traces are not listed as incompatibilities here.</p>
+
+<ul>
+    <li><a href="#pairs"><code>pairs</code></a></li>
+    <li><a href="#debug.getuservalue"><code>debug.getuservalue</code></a></li>
+    <li><a href="#debug.setuservalue"><code>debug.setuservalue</code></a></li>
+    <li><a href="#math.type"><code>math.type</code></a></li>
+    <li><a href="#os.execute"><code>os.execute</code></a></li>
+    <li><a href="#package.searchpath"><code>package.searchpath</code></a></li>
+    <li><a href="#io.lines"><code>io.lines</code></a></li>
+    <li><a href="#file.lines"><code>file:lines</code></a></li>
+    <li><a href="#pattern_matching">pattern matching</a></li>
+    <li><a href="#string_packing">string packing</a></li>
+</ul>
+
+<h2>C API</h2>
+
+<p>Most implemented functions use the Lua stack for temporary values (and may use more stack space than the original function), but they ensure that enough space is available by means of <code>luaL_checkstack</code>. Also, differing error messages are not explicitly listed as incompatibilities. Some functions in the original 5.3 C API are implemented as macros instead.</p>
+
+<ul>
+    <li><a href="#lua_arith"><code>lua_arith</code></a></li>
+    <li><a href="#lua_dump"><code>lua_dump</code></a></li>
+    <li><a href="#lua_getuservalue"><code>lua_getuservalue</code></a></li>
+    <li><a href="#lua_setuservalue"><code>lua_setuservalue</code></a></li>
+    <li><a href="#lua_stringtonumber"><code>lua_stringtonumber</code></a></li>
+    <li><a href="#luaL_Buffer"><code>luaL_Buffer</code></a></li>
+    <li><a href="#luaL_checkversion"><code>luaL_checkversion</code></a></li>
+    <li><a href="#yieldable_c_functions">yieldable C functions</a></li>
+</ul>
+
+
+<hr />
+
+<a name="pairs" id="pairs"></a>
+<h3><code>pairs</code></h3>
+
+<p>The <code>pairs</code> function in Lua 5.2 and 5.3 respects a metamethod
+<code>__pairs</code>. The compatibility implementation for Lua 5.1 does the same,
+but since it is implemented in Lua in relies on <code>debug.getmetatable</code>
+(if available) or <code>getmetatable</code> to check for that metamethod. If
+<code>debug.getmetatable</code> is not available, this might not work for
+metatables containing a <code>__metatable</code> field.</p>
+
+<a name="debug.getuservalue" id="debug.getuservalue"></a>
+<h3><code>debug.getuservalue</code></h3>
+
+<p>In Lua 5.1 all userdata have tables as environments. If you don't set
+an environment explicitly, one is inherited by the function that
+created the userdata (this is the global table <code>_G</code> for <code>newproxy</code> and
+the <code>package</code> table for userdata created in C modules loaded via
+<code>require</code>). Also, you can only replace the environment of a userdata
+with another table.
+In Lua 5.2 and 5.3 on the other hand, userdata start with <code>nil</code> as the
+initial uservalue. You can set the uservalue to a table and back to
+<code>nil</code> (Lua 5.3 also allows other values).</p>
+
+<p>To emulate the behavior of Lua 5.3 the compatibility implementation of
+<code>debug.getuservalue</code> for Lua 5.1 returns <code>nil</code> whenever the userdata
+has an environment equal to <code>_G</code> or the <code>package</code> table, and the
+actual environment table otherwise.</p>
+
+<p>You cannot use values other than tables (or <code>nil</code>) in Lua 5.1 or Lua
+5.2.</p>
+
+<p>See also <a href="#debug.setuservalue"><code>debug.setuservalue</code></a>.</p>
+
+<a name="debug.setuservalue" id="debug.setuservalue"></a>
+<h3><code>debug.setuservalue</code></h3>
+
+<p>In Lua 5.2 you can set the uservalue of a userdata to <code>nil</code> or to a
+table (Lua 5.3 also allows other values, but this is not supported by
+the compatibility implementation). Lua 5.1 only allows tables as
+environments for userdata, and the usual default values for a
+userdata's environment is the globals table <code>_G</code>, or the <code>package</code>
+table. Therefore, the compatibility implementataion of
+<a href="#debug.getuservalue"><code>debug.getuservalue</code></a> translates <code>_G</code> and
+<code>package</code> environments to <code>nil</code> uservalues. The compatibility
+implementation of <code>debug.setuservalue</code> for Lua 5.1 does the same and
+sets the environment of a userdata to <code>_G</code> if you try to set the
+uservalue to <code>nil</code>.</p>
+
+<a name="math.type" id="math.type"></a>
+<h3><code>math.type</code></h3>
+
+<p>Lua 5.1 and 5.2 don't have a separate integer type, so the
+compatibility implementation of <code>math.type</code> returns <code>"integer"</code> for
+<em>integral</em> floating point values in the range where integral values
+can be represented exactly.</p>
+
+<a name="os.execute" id="os.execute"></a>
+<h3><code>os.execute</code></h3>
+
+<p><code>os.execute</code> in Lua 5.2 and 5.3 returns three values: a <code>boolean</code>
+indicating sucessful/unsuccessful execution, a string (<code>"exit"</code> or
+<code>"signal"</code>), and the actual exit status or signal number. To portably
+distinguish between normal exit and exit by signal, as well as for
+detecting the signal number or exit status, you need platform specific
+preprocessor macros (like <code>WEXITSTATUS()</code> in POSIX). Since the
+compatibility implementation for Lua 5.1 is written in pure Lua and
+does not have access to those preprocessor macros, the exit status or
+signal number is probably not correct on all platforms (actually it
+probably is correct <em>only</em> on Linux).</p>
+
+<a name="package.searchpath" id="package.searchpath"></a>
+<h3><code>package.searchpath</code></h3>
+
+<p>The native implementation of <code>package.searchpath</code> in Lua 5.2 and 5.3
+uses various preprocessor macros to configure the specific symbols
+used for the path templates in <code>package.path</code>/<code>package.cpath</code>. The
+compatibility implementation for Lua 5.1 is written in pure Lua and
+thus has no access to the preprocessor macros, so it uses the default
+values (<code>;</code> as the path separator, <code>?</code> as place holder for the module
+name).</p>
+
+
+<a name="io.lines" id="io.lines"></a>
+<h3><code>io.lines</code></h3>
+
+<p>The compatibility implementation of <code>io.lines</code> accepts format
+specifiers like <code>io.read</code>, but it on Lua 5.1 it lacks the <code>"*L"</code>
+specifier that Lua 5.2 and Lua 5.3 have. Lua 5.3 also makes the
+leading asterisk (<code>*</code>) optional. This is not supported by the
+compatibility implementation.</p>
+
+<p>See also <a href="#file.lines"><code>file:lines</code></a>.</p>
+
+
+<a name="file.lines" id="file.lines"></a>
+<h3><code>file:lines</code></h3>
+
+<p>The compatibility implementation of <code>file:lines</code> accepts format
+specifiers like <code>io.read</code>, but on Lua 5.1 it lacks the <code>"*L"</code>
+specifier that Lua 5.2 and Lua 5.3 have. Lua 5.3 also makes the
+leading asterisk (<code>*</code>) optional. This is not supported by the
+compatibility implementation.</p>
+
+<p>See also <a href="#io.lines"><code>io.lines</code></a>.</p>
+
+
+<a name="pattern_matching" id="pattern_matching"></a>
+<h3>String Library Pattern Matching</h3>
+
+<p>Lua 5.2 and 5.3 allow the NUL character (<code>'\0'</code>) in patterns. Lua 5.1
+uses a separate character class (<code>%z</code>) for this. The compatibility
+functions of the string library unconditionally replace NUL characters
+with the character class in patterns. This does not work correctly in
+character ranges (e.g. <code>"[\0-\127]"</code>).</p>
+
+<a name="string_packing" id="string_packing"></a>
+<h3>String packing</h3>
+
+<p>Although the string packing functions <code>string.pack</code>, and
+<code>string.unpack</code> are backported from the Lua 5.3 source code, older Lua
+versions don't have a separate integer type. As a consequence there
+will be problems when you try to pack/unpack an integer that is bigger
+than what can be represented exactly in a <code>lua_Number</code>.</p>
+
+<a name="lua_arith" id="lua_arith"></a>
+<h3><code>lua_arith</code></h3>
+
+<p>Lua 5.3 adds new operators (like integral division and bit operations)
+to the language. The compatibility implementation of <code>lua_arith</code> does
+not support those new operators and the relevant preprocessor macros
+(e.g. <code>LUA_OPIDIV</code>) are left undefined.</p>
+
+<a name="lua_dump" id="lua_dump"></a>
+<h3><code>lua_dump</code></h3>
+
+<p>Lua 5.3 adds an extra parameter to <code>lua_dump</code> to request stripping of
+debug information in the bytecode. The compatiblity implementation
+also accepts that extra arguments, but the bytecode is never stripped.</p>
+
+<a name="lua_getuservalue" id="lua_getuservalue"></a>
+<h3><code>lua_getuservalue</code></h3>
+
+<p>The compatibility implementation of <code>lua_getuservalue</code> is just a thin
+macro over the native implementations of the older Lua versions
+(<code>lua_getfenv</code> for Lua 5.1, and <code>lua_getuservalue</code> for Lua 5.2). As a
+consequence, <code>lua_getuservalue</code> might return the default environment
+tables for userdata in Lua 5.1 (<code>_G</code> or <code>package</code>) when no explicit
+environment has been set (Lua 5.2 and 5.3 would return <code>nil</code> in such a
+case).</p>
+
+<p>See also <a href="#lua_setuservalue"><code>lua_setuservalue</code></a>.</p>
+
+
+<a name="lua_setuservalue" id="lua_setuservalue"></a>
+<h3><code>lua_setuservalue</code></h3>
+
+<p>The compatibility implementation of <code>lua_setuservalue</code> is just a thin
+macro over the native implementations of the older Lua versions
+(<code>lua_setfenv</code> for Lua 5.1, and <code>lua_setuservalue</code> for Lua 5.2). As a
+consequence, <code>lua_setuservalue</code> does not accept values other than
+tables (for Lua 5.1), or tables and <code>nil</code> (for Lua 5.2).</p>
+
+<p>See also <a href="#lua_getuservalue"><code>lua_getuservalue</code></a>.</p>
+
+
+<a name="lua_stringtonumber" id="lua_stringtonumber"></a>
+<h3><code>lua_stringtonumber</code></h3>
+
+<p>The compatibility implementation of <code>lua_stringtonumber</code> uses <code>strtod</code>
+internally by default, so it depends on the quality of your C library
+whether hexadecimal number literals are supported. If you are
+unsatisfied with your <code>strtod</code> implementation, you can provide your
+own using the the semi-official macro <code>lua_str2number(s, p)</code> from
+<code>luaconf.h</code>.</p>
+
+<a name="luaL_Buffer" id="luaL_Buffer"></a>
+<h3><code>luaL_Buffer</code></h3>
+
+<p>The implementation of the <code>luaL_Buffer</code> API in Lua 5.2 and Lua 5.3 is
+significantly different from its Lua 5.1 counterpart. To provide the
+new functions of Lua 5.3 in Compat-5.3, the complete API had to be
+backported. That made it necessary to replace the old <code>luaL_Buffer</code>
+type with a new structure using the C preprocessor. This can cause
+problems if you pass a <code>luaL_Buffer</code> as a parameter to a function from
+one compilation unit to another when not all of the compilation units
+use the same <code>luaL_Buffer</code> type. This only affects Lua 5.1.</p>
+
+<a name="luaL_checkversion" id="luaL_checkversion"></a>
+<h3><code>luaL_checkversion</code></h3>
+
+<p>The Lua 5.3 function <code>luaL_checkversion</code> makes sure that there is only
+one Lua library linked to an extension module, and that this library
+has the same version that was used during compilation of the extension
+module.
+The compatiblity implementation for Lua 5.1 is empty, so it doesn't do
+either of those checks. It simply makes your code compile if you use
+this function in your extension module code. Lua 5.2 is not affected
+and is fully compatible with the version in Lua 5.3.</p>
+
+<a name="yieldable_c_functions" id="yieldable_c_functions"></a>
+<h3>Yieldable C functions</h3>
+
+<p>The emulation of <code>lua_(p)callk</code> for previous Lua versions is not 100%
+perfect, because the continuation functions in Lua 5.2 have different
+signature that the ones in Lua 5.3 (and Lua 5.1 doesn't have
+continuation functions at all). But with the help of a small macro the
+same code can be used for all three Lua versions (the 5.1 version
+won't support yielding though).</p>
+
+<p>Original Lua 5.3 code (example adapted from the Lua 5.3 manual):</p>
+
+<pre><code>static int k (lua_State *L, int status, lua_KContext ctx) {
+  ... /* code 2 */
+}
+
+int original_function (lua_State *L) {
+  ... /* code 1 */
+  return k(L, lua_pcallk(L, n, m, h, ctx2, k), ctx1);
+}
+</code></pre>
+
+<p>Portable version:</p>
+
+<pre><code>LUA_KFUNCTION( k ) {
+  ... /* code 2; parameters L, status, and ctx available here */
+}
+
+int original_function (lua_State *L) {
+  ... /* code 1 *
+  return k(L, lua_pcallk(L, n, m, h, ctx2, k), ctx1);
+}
+</code></pre>
+
+
+</body>
+</html>

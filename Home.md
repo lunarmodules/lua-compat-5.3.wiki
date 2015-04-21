@@ -9,6 +9,7 @@ Some of the functions implemented by Compat-5.3 do not provide 100% compatibilit
 Differing error messages or stack traces are not listed as incompatibilities here.
 
 *   [`pairs`](pairs)
+*   [`coroutine.running`](coroutine.running)
 *   [`debug.getuservalue`](debug.getuservalue)
 *   [`debug.setuservalue`](debug.setuservalue)
 *   [`math.type`](math.type)

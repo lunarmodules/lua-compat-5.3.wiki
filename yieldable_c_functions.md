@@ -1,8 +1,8 @@
 ### Yieldable C functions
 
 The emulation of `lua_(p)callk` for previous Lua versions is not 100%
-perfect, because the continuation functions in Lua 5.2 have different
-signature than the ones in Lua 5.3 (and Lua 5.1 doesn't have
+perfect, because the continuation functions in Lua 5.2 have a different
+type signature than the ones in Lua 5.3 (and Lua 5.1 doesn't have
 continuation functions at all). But with the help of a small macro the
 same code can be used for all three Lua versions (the 5.1 version
 won't support yielding obviously).
@@ -25,7 +25,7 @@ Portable version:
     }
 
     int original_function (lua_State *L) {
-      ... /* code 1 *
+      ... /* code 1 */
       return k(L, lua_pcallk(L, n, m, h, ctx2, k), ctx1);
     }
 
